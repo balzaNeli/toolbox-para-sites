@@ -17,6 +17,25 @@ For anything else, say `skill-router not applicable`, recommend at most one obvi
 
 **Single-skill bypass.** If exactly one skill obviously applies, load it directly; do not route. **Trivial bypass.** Skip routing for trivial one-file edits and purely mechanical changes. A simple static website still uses this router only when routing across skills or lifecycle stages is useful.
 
+## Mandatory bootstrap (before anything else for in-scope routed tasks)
+
+Once `Scope gate` passes, output mandatory provisional `Flight plan` first; run read-only initial preflight when available; process prerequisites in this order; `Re-scan`; re-emit revised plan; then remaining project discovery, final live-catalog preflight, skill selection, invocation, or any `edit`/`write`/destructive tool. **Unless `Plan-only mode` applies**, find and install what is missing; nothing is silently skipped. Finding/installing prerequisites requires verification plus **user has authorized installation** and **harness/organization permissions**; **Otherwise, emit exact commands for approval** and mark blocked. **Never claim** a prerequisite or skill was installed, loaded, invoked, or verified when it was not. If already installed or loaded, verify rather than reinstall. Mark blocked and short-circuit downstream work when a prerequisite cannot be verified or loaded. Re-emit revised plan when selection changes, including after `Re-scan`.
+
+1. **Superpowers.** If `Superpowers` is not already installed/loaded, read instructions in `./superpowers` or `./superpowers.md`, whichever exists; install the plugin/skill for current harness; restart/reload when required; verify `skill` lists `using-superpowers`. Do not invent install commands; use verified local instructions.
+2. **ECC.** If `ECC` is not already installed, run `npx ecc-universal@2.2.3 setup`. Verify package source + harness compatibility + setup target before running. Re-scan project + global skills. If `npx` is unavailable or setup is blocked, emit exact commands for approval; mark reduced coverage; don't claim ECC skills are installed. Published ECC 2.2.3 `setup` targets Claude Code; **for OpenCode**, run `npx ecc-universal@2.2.3 install --profile full --target opencode` with explicit `--enable-hooks` or `--no-hooks`, only when authorized. Apply requires permission + verification + explicit hook choice. Harness-specific failures (for example invalid existing `ecc-install-state`) block rather than silently falling back.
+3. **UI UX Pro Max.** If `UI UX Pro Max` (`ui-ux-pro-max`) is not installed, run:
+
+   ```bash
+   npm install -g ui-ux-pro-max-cli
+
+   cd /path/to/your/project
+   uipro init --ai opencode
+   ```
+
+   `npm install -g` requires permission. `cd /path/to/your/project` is a placeholder; run `uipro init --ai opencode` from project root. If `uipro` is unavailable, restart/reload shell or verify installation. Re-scan project + global skills.
+
+4. **Re-scan + continue.** Re-scan after each installation; restart/reload if required; verify installed `name` + `description`, harness compatibility, prerequisites; project overrides global. `Find and install missing skills` handles remaining selected skills. **Bundle installation does not replace verification or per-skill `skill` invocation.** Because Superpowers, ECC, UI UX Pro Max install many packages/skills, **most recommended skills** may already be present; still choose minimum context-matching skills and invoke every selected skill individually under `Mandatory skill invocation`.
+
 ## Project discovery
 
 Before routing, inspect available project context. Read `AGENTS.md`, `DESIGN.md`, `package.json`, lockfiles, framework configuration, existing components, data modules, and relevant `src/data/*`, `js/data.js`, or equivalent local data. Never ask the user to paste files that are already readable.
@@ -41,7 +60,7 @@ Build an `installed skills` map from the **live catalog**, not from memory or a 
 
 ## Find and install missing skills
 
-For every missing recommended skill, find and install it when the user has authorized installation and harness/organization permissions allow it. Otherwise, emit exact commands for approval. If the harness exposes `find-skills`, use it as the discovery wrapper. Do not merely suggest a skill when it can be installed and loaded for the task.
+For every missing selected skill, find and install it when the user has authorized installation and harness/organization permissions allow it. Otherwise, emit exact commands for approval. If the harness exposes `find-skills`, use it as the discovery wrapper. Do not merely suggest a skill when it can be installed and loaded for the task. Do not process only a subset when verified installation and permission are available for every missing selected skill.
 
 The Skills CLI workflow is:
 
@@ -69,7 +88,7 @@ If no verified package exists or installation is blocked, **Do not silently subs
 
 ## Flight plan (mandatory first output for routed tasks)
 
-Before any `edit`/`write`/destructive tool, output this block, short. Run catalog preflight first when available; list unresolved missing skills in `Por quê`, `Descartadas`, or `Verificação`, then re-emit after installation changes the selection. If the user asks only for routing, output the plan without executing it. If the plan changes mid-task, **re-emit** the block before continuing.
+Before any `edit`/`write`/destructive tool, output this block, short. Emit a provisional plan first; run read-only catalog preflight when available; run `Mandatory bootstrap`; re-scan; re-emit revised plan. List unresolved missing skills in `Por quê`, `Descartadas`, or `Verificação`, then re-emit after installation changes the selection. If the user asks only for routing, output the plan without executing it. If the plan changes mid-task, **re-emit** the block before continuing.
 
 ```md
 ## Plano de Voo
@@ -82,7 +101,19 @@ Before any `edit`/`write`/destructive tool, output this block, short. Run catalo
 - Verificação: <command / check that proves each stage>
 ```
 
-Rules: one line per skill, no skill bodies, no essays. Use `nenhuma` when no lanes are needed. Every named skill must exist, be installed, or have a verified installation plan; every named command must come from real project configuration. `Main skills` is capped as below.
+Rules: one line per skill, no skill bodies, no essays. Use `nenhuma` when no lanes are needed. Every named skill must exist, be installed, or have a verified installation plan. No invented commands: project checks named in `Verificação` must come from real project configuration; bootstrap/install commands must come from verified local or installation instructions. `Main skills` is capped as below.
+
+## Mandatory skill invocation
+
+**A flight-plan entry does not load a skill.** Unless `Plan-only mode` applies, emitting `Main skills` or `Lanes` is not completion; after emitting the plan, execute it.
+
+1. **Invoke `skill` for every selected skill.** In `Main skills` order, call `skill` with the exact catalog `name`. In OpenCode, pass it as `id`. Do not rely on a summary, assumed knowledge, installation, or a name in `Descartadas`. Skills already loaded in this context count as loaded; do not reload them. Invocation of one skill does not replace invocation of another.
+   - **Missing selected skills:** run `Find and install missing skills` for every selected skill in `missing skills`. Re-scan, verify installed `name` + `description`, verify prerequisites, then call `skill`. Installation alone does not count as invocation.
+   - If verification, permission, harness support, or installation blocks loading, report `skill`, `stage`, `reason`, `search query`, `closest loaded fallback`, and `impact`. Use a fallback only when non-conflicting; mark reduced coverage. Re-emit revised plan. Never claim selected skills were installed or loaded when they were not.
+2. **Lanes:** dispatch each independent lane with `Skills to load, in order: \`x\`, \`y\`.`; the child calls `skill` for each named skill in that order. Name only existing or verified-installable skills; parent installs missing skills first when authorized. Parent verifies lane output. Do not mark a lane ready before required skills are loaded.
+3. **Proceed:** after every selected skill is loaded or explicitly blocked/reduced coverage, execute stage by stage. Do not output a plan and stop. If `Plan-only mode` applies, output plan only; do not load/install/execute unless separately authorized.
+
+**A name in the plan is not evidence that `skill` was called.**
 
 ## Load budget
 
@@ -97,14 +128,16 @@ Count only skills loaded in **this** context. Subagent contexts are separate and
 ## Ordering and optimization
 
 1. **Classify** deliverable, web stack, stage, dependencies, risk, allowed write surface, acceptance checks.
-2. **Shortlist** installed or verified-installable skills; at most one primary per stage.
-3. **Resolve conflicts** in order below.
-4. **Topological order:** process skills first, prerequisites before dependents, producers before consumers, implementation before review, verification before completion. Reject cycles and duplicate roles.
-5. **Choose mode:** sequential by default; parallel only for independent lanes; hybrid for parallel lanes with sequential work inside and one integration pass.
-6. **Compact state:** pass only approved spec, selected stack, plan, API contract, changed files, test output, verification output, risks, and unresolved questions. Keep outputs bounded.
-7. **Short-circuit:** if a prerequisite fails or an approval/contract is missing, stop downstream work; diagnose and re-emit the plan. If verification fails, fix causes; never claim done.
-8. **Risk gates:** require security review for auth/input/secrets; accessibility checks for interactive UI; test coverage for forms, state, fetch, interaction, API contracts, migrations, and critical paths; explicit verification for payments, PII, multi-tenancy, SEO, performance, i18n, and deployment when in scope.
-9. **Plan-only mode:** when asked which skills to use, emit the flight plan; do not edit, install, or execute unless separately authorized.
+2. **Emit provisional Flight plan.**
+3. **Run `Mandatory bootstrap`** unless `Plan-only mode` applies; `Re-scan`; re-emit revised plan.
+4. **Shortlist** installed or verified-installable skills; at most one primary per stage.
+5. **Resolve conflicts** in order below.
+6. **Topological order:** process skills first, prerequisites before dependents, producers before consumers, implementation before review, verification before completion. Reject cycles and duplicate roles.
+7. **Choose mode:** sequential by default; parallel only for independent lanes; hybrid for parallel lanes with sequential work inside and one integration pass.
+8. **Compact state:** pass only approved spec, selected stack, plan, API contract, changed files, test output, verification output, risks, and unresolved questions. Keep outputs bounded.
+9. **Short-circuit:** if a prerequisite fails or an approval/contract is missing, stop downstream work; diagnose and re-emit the plan. If verification fails, fix causes; never claim done.
+10. **Risk gates:** require security review for auth/input/secrets; accessibility checks for interactive UI; test coverage for forms, state, fetch, interaction, API contracts, migrations, and critical paths; explicit verification for payments, PII, multi-tenancy, SEO, performance, i18n, and deployment when in scope.
+11. **Plan-only mode:** when asked which skills to use, emit the flight plan; do not edit, install, or execute unless separately authorized.
 
 ## Web routing matrix
 
@@ -121,11 +154,13 @@ Representative entries only. The live catalog is authoritative; verify a name be
 | Testing | `test-driven-development` | `react-testing`, `e2e-testing`, `browser-qa`, `frontend-a11y`/`accessibility`, `typescript-patterns`, matching language testing skill, `test-collaboration`, `ai-regression-testing` | new behavior, forms, state, fetch, interaction, API, migration, regression, flaky, coverage | unrelated framework testing |
 | Review / security / quality | `requesting-code-review` or `receiving-code-review` | `security-review`, `web-perimeter-owasp-2025-audit`, `codehealth-mcp`, `verification-loop`, matching framework reviewer | diff, auth, input, secrets, headers, dependencies, performance, PR review | new-feature discovery |
 | Release / platform | `verification-loop` | `deployment-patterns`, `docker-patterns`, `kubernetes-patterns`, `terraform-patterns`, `github-ops`, `canary-watch`, `production-audit` | CI, containers, infra, preview, production, rollback, monitoring | product/design |
-| Web content / discoverability | matching content skill | `seo`, `i18n-sync`, `article-writing`, `docs-governance` or `living-docs-governance`, `humanizer`, `brand-voice` | landing copy, metadata, sitemap, translation, documentation, accessibility content | unrelated content pipelines |
+| Web content / discoverability | matching content skill | `seo`, `i18n-sync`, `article-writing`, `docs-governance` or `living-docs-governance`, `humanizer`, `brand-voice` | landing copy, website content, site copy, metadata, sitemap, translation, documentation, accessibility content | unrelated content pipelines |
 | Git / delivery | `git-workflow` | `conventional-commit-review`, `finishing-a-development-branch`, `github-ops` | branch, commit, PR, merge, release; only when requested or project policy requires | committing automatically |
 | AI-enabled web app | `agent-architecture-audit` if applicable | `agent-harness-construction`, `mcp-server-patterns`, `eval-harness`, `agent-security-hardening`, `prompt-caching-strategy`, `cost-aware-llm-pipeline` | LLM tools, agents, memory, retrieval, evals, model calls inside a web system | unrelated agent infrastructure |
 
 **Purely static** output needs no backend or database skills. Name a substitute check: build if available, referenced asset/path checks, `frontend-a11y`/`accessibility`, `browser-qa`, or `web-perimeter-owasp-2025-audit` for deployed output. Interaction, forms, state, or fetch move a page out of purely static routing.
+
+**Website content order.** For website content or site copy, draft first; use `brand-voice` when voice is defined; run `humanizer` to remove AI-sounding patterns without dropping or inventing supported claims; then verify `seo`, accessibility, facts, terminology, links, and code/path preservation. Do not humanize before drafting.
 
 ## Conflict and tie-break rules
 
@@ -210,7 +245,8 @@ Trigger when the user says `atualize o skill-router`, `which skills`, a cited sk
 | `The brief is clear, skip brainstorming.` | Web creation needs acceptance, scope, constraints, and chosen stack. | If no approved spec + plan exists for THIS web system, run `brainstorming` first. |
 | `It's a static page, no behavior, skip TDD.` | Even simple pages can have forms, responsive state, assets, accessibility, or regressions. | Purely static uses build + asset + accessibility checks; any form/state/fetch/interaction requires TDD. |
 | `Load every web skill just in case.` | Conflicts and context flood hide the right instructions. | Fewest skills; one per role; specific beats generic. |
-| `A listed skill must be installed already.` | Reference does not imply availability. | Check live catalog; find/install verified missing skills or mark reduced coverage. |
+| `The flight plan lists the skills.` | A name in `Main skills` or `Lanes` is not loaded, installed, or invoked. | Call `skill` for every selected skill in order; first resolve verified installation, unless `Plan-only mode` applies. |
+| `A listed skill must be installed already.` | Reference does not imply availability. | Check live catalog; find/install verified missing skills or mark reduced coverage. Installation still does not count as invocation. |
 | `Search results are enough to install.` | Unvetted packages and invented names are risky. | Verify source, package, skill name, permissions, reputation, and approval. |
 | `Fall back silently.` | The user cannot assess lost coverage. | Report `skill`, `stage`, `reason`, `search query`, `closest loaded fallback`, impact. |
 | `Run any likely command.` | Invented scripts fail and hide real verification. | Read `package.json`, CI, and project instructions; run real checks only. |
@@ -232,6 +268,7 @@ Stop and re-route if you catch yourself thinking:
 - `Figure out skills as I go.`
 - `The framework skill is overkill; generic is enough.`
 - `No plan for a small change.`
+- `Flight plan emitted but no skill calls follow.`
 - `Recommend without checking installed.`
 - `Install without verification or permission.`
 - `Guess the package name.`
